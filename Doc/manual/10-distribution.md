@@ -153,6 +153,24 @@ export* (`uiPanelLinuxExpDest`) chooses where the program goes:
 - *Install in ~/.local/bin*: no file dialog. The file name is the panel's name in lower case, with `-`
   for a space. CtrlrX asks before it replaces an existing file.
 
+**macOS.** The export signs the instance, because macOS on Apple Silicon starts no program without a
+valid signature. The panel property *Sign exported panel with* (`panelExportCodesign`) chooses how:
+
+- *Selected certificate*: the certificate that you choose with *Apple certificate ID*. Without one,
+  the signature is ad hoc.
+- *No certificate (ad hoc)*: works on your own Mac. When other people download the instance, macOS
+  blocks it until they allow it: see
+  [Whitelisting Ctrlr on macOS](https://github.com/damiensellier/CtrlrX/wiki/Whitelisting-Ctrlr-on-macOS-and-avoid-quarantine).
+
+To remove a chosen certificate, take *No certificate (ad hoc)* in the *Apple certificate ID* menu. To
+see the signature of an instance, run `codesign -dv --verbose=4 "/path/to/My Panel.app"`. If the
+signing fails, CtrlrX keeps the instance and shows the output of `codesign`; the instance then doesn't
+start on Apple Silicon until you sign it yourself.
+
+**LuaJIT on macOS.** The compiler of LuaJIT needs an entitlement in the signature. Released versions of
+CtrlrX and exported instances have it. A build of your own without it runs the panel's Lua with the
+interpreter only, which is slower, whatever the panel property *LuaJIT Mode* (`uiPanelJitMode`) says.
+
 > ⚠️ Gotcha: an instance keeps its settings in a folder with the panel's name in your home folder.
 > So you can't save the program itself under that name there; choose another name or place.
 
@@ -254,7 +272,7 @@ are documented in detail on the project wiki:
 | Symptom | Where to look |
 |---|---|
 | macOS won't open CtrlrX ("unidentified developer" / quarantined) | [Whitelisting Ctrlr on macOS & avoiding quarantine](https://github.com/damiensellier/CtrlrX/wiki/Whitelisting-Ctrlr-on-macOS-and-avoid-quarantine) |
-| An **exported** instance is rejected for a broken/invalid signature on macOS | [Replacing a CtrlrX exported instance's corrupted codesigning](https://github.com/damiensellier/CtrlrX/wiki/Replacing-CtrlrX-exported-instance-corrupted-codesigning-on-macOS) |
+| An instance that was **exported** before 8.0.100 is rejected for a broken/invalid signature on macOS (or export it again) | [Replacing a CtrlrX exported instance's corrupted codesigning](https://github.com/damiensellier/CtrlrX/wiki/Replacing-CtrlrX-exported-instance-corrupted-codesigning-on-macOS) |
 | The AU won't validate / doesn't show in the DAW | [AudioUnit validation test — command line](https://github.com/damiensellier/CtrlrX/wiki/AudioUnit-Validation-Test-Command-Line) |
 | Images/artwork missing after moving a panel from old Ctrlr to CtrlrX | [Fixing missing panel resources when migrating](https://github.com/damiensellier/CtrlrX/wiki/FIX-for-missing-panel-resources-%28images-etc%29-when-migrating-from-Ctrlr-to-CtrlrX) |
 | Native file dialogs misbehave on macOS Big Sur and later | [Uncheck OS-native dialog windows (macOS Big Sur+)](https://github.com/damiensellier/CtrlrX/wiki/Uncheck-OS-native-dialog-widows-(macOS-BigSur-&-above)) |
