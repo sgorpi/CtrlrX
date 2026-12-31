@@ -516,10 +516,12 @@ const Result CtrlrMac::writeInstanceData(CtrlrPanel* panelToWrite, const File &n
             } // end if is not .vst3
             
             // Now, codesign the newMe file and return result
+            // Updated v8.0.100. Always: the export changed the bundle, so CtrlrX's own signature is
+            // no longer valid, and Apple Silicon starts no program without a valid one. The property
+            // chooses between the panel's certificate and an ad hoc signature. After John Goodland.
             const bool codesignExportedPanel = panelToWrite->getProperty(Ids::panelExportCodesign);
             
-            if (codesignExportedPanel) {
-                
+            {
                 // Introduce a delay before codesigning
                 const bool enableExportDelayBtwSteps = panelToWrite->getProperty(Ids::panelExportDelayBtwSteps);
                 
@@ -538,7 +540,7 @@ const Result CtrlrMac::writeInstanceData(CtrlrPanel* panelToWrite, const File &n
                 std::cout << "File FullPathname: " << newMePathName << std::endl;
                 logger.log("File FullPathname: " + newMePathName);
                 
-                const juce::String panelCertificateMacIdentity = panelToWrite->getProperty(Ids::panelCertificateMacId).toString();
+                const juce::String panelCertificateMacIdentity = CtrlrInstanceExport::getMacSigningIdentity(codesignExportedPanel, panelToWrite->getProperty(Ids::panelCertificateMacId).toString());
                 std::cout << "MAC Certificate Identity: " << panelCertificateMacIdentity << std::endl;
                 logger.log("MAC Certificate Identity: " + panelCertificateMacIdentity);
                 
@@ -549,14 +551,12 @@ const Result CtrlrMac::writeInstanceData(CtrlrPanel* panelToWrite, const File &n
                 
                 if (!codesignResult.wasOk()) {
                     logger.log("Codesign failed. Error: " + codesignResult.getErrorMessage());
-                    return codesignResult;
+                    return Result::fail("The instance was written, but it could not be signed. It will not start on a Mac with Apple Silicon until it is signed:\n"
+                                        + newMePathName + "\n\n" + codesignResult.getErrorMessage());
                 } else {
                     logger.log("Codesigning successful.");
                 }
                 logger.log("Finished call to codesignFileMac, result wasOk(): " + String(codesignResult.wasOk() ? "true" : "false"));
-            } else {
-                logger.log("Codesign step was skipped.");
-                return Result::ok(); // Correctly returns Result::ok()
             }
         } // end if exist as file
     } // end if error
@@ -642,15 +642,14 @@ const Result CtrlrMac::codesignFileMac(const juce::String& newMePathName, const 
     "</dict>\n"
     "</plist>\n";
     
-    juce::File tempEntitlements = juce::File::getSpecialLocation(juce::File::tempDirectory)
-        .getChildFile("CtrlrX_DynamicEntitlements.plist");
+    // A new file for each call, deleted at the end
+    const juce::TemporaryFile temporaryFile(".plist");
+    const juce::File tempEntitlements = temporaryFile.getFile();
     
     // Write using raw data and exact size (excluding the trailing null terminator)
-    if (!tempEntitlements.existsAsFile()) {
-        if (!tempEntitlements.replaceWithData(temp_binary_data_0, sizeof(temp_binary_data_0) - 1)) {
-            logOutput = "Failed to create temporary entitlements file at: " + tempEntitlements.getFullPathName();
-            return Result::fail(logOutput);
-        }
+    if (!tempEntitlements.replaceWithData(temp_binary_data_0, sizeof(temp_binary_data_0) - 1)) {
+        logOutput = "Failed to create temporary entitlements file at: " + tempEntitlements.getFullPathName();
+        return Result::fail(logOutput);
     }
     
     juce::StringArray commandParts;
@@ -676,31 +675,32 @@ const Result CtrlrMac::codesignFileMac(const juce::String& newMePathName, const 
 
     logOutput = ("Codesign command: " + commandParts.joinIntoString(" "));
     if (childProcess.start(commandParts)) {
-        const bool finished = childProcess.waitForProcessToFinish(-1); // Wait for infinity
+        // Reads until the process ends
+        const juce::String output = childProcess.readAllProcessOutput();
+        childProcess.waitForProcessToFinish(-1); // Wait for infinity
+        const int exitCode = childProcess.getExitCode();
+        logOutput += "\nCodesign process finished with exit code: " + String(exitCode);
 
-        if (finished) {
-            int exitCode = childProcess.getExitCode();
-            logOutput += "\nCodesign process finished with exit code: " + String(exitCode);
-            
-            // Clean up the temporary file now that codesign has consumed it
-            tempEntitlements.deleteFile();
-
-            if (exitCode == 0) {
-                return Result::ok();
-            } else {
-                logOutput += "\nCodesign failed with output:\n" + childProcess.readAllProcessOutput();
-                return Result::fail(logOutput);
-            }
-        } else {
-            logOutput += "\nCodesign process timed out.";
-            tempEntitlements.deleteFile();
+        if (exitCode != 0) {
+            logOutput += "\nCodesign failed with output:\n" + output;
             return Result::fail(logOutput);
         }
     } else {
         logOutput = "Failed to start codesign process. Command: " + commandParts.joinIntoString(" ");
-        tempEntitlements.deleteFile();
         return Result::fail(logOutput);
     }
+
+    // The same check that macOS does before it loads the bundle
+    juce::ChildProcess verifyProcess;
+    if (verifyProcess.start(juce::StringArray("/usr/bin/codesign", "--verify", "--deep", "--strict", "--verbose=2", newMePathName))) {
+        const juce::String output = verifyProcess.readAllProcessOutput();
+        verifyProcess.waitForProcessToFinish(-1);
+        if (verifyProcess.getExitCode() != 0) {
+            logOutput += "\nThe signature is not valid:\n" + output;
+            return Result::fail(logOutput);
+        }
+    }
+    return Result::ok();
 }
 
 

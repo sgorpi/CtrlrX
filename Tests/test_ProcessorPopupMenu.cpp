@@ -751,28 +751,30 @@ TEST_F(PopupMenuCallers, resource_editor_row_menu_does_nothing_when_the_editor_c
 }
 
 #if JUCE_MAC
-// Only macOS has `security find-identity`. With no signing identity on the machine the menu has
-// CtrlrX's ad-hoc entry; either way the first item is an identity.
-TEST_F(PopupMenuCallers, mac_signing_identity_menu_sets_the_identity_in_the_callback)
+// Only macOS has `security find-identity`. The last item is always "no certificate", so an earlier
+// choice can be cleared, also on a Mac that has certificates.
+TEST_F(PopupMenuCallers, mac_signing_identity_menu_can_clear_the_certificate)
 {
     CtrlrPanel *panel = loadPanel ("fixture_lua_values.panel");
     ASSERT_NE(panel, nullptr);
-    juce::String firstItem;
+    juce::String lastItem;
     PU::testAnswer() = [&] (const juce::PopupMenu &menu, const juce::PopupMenu::Options &) {
-        juce::PopupMenu::MenuItemIterator it (menu);
-        if (! it.next())
-            return 0;
-        firstItem = it.getItem().text;
-        return it.getItem().itemID;
+        int id = 0;
+        for (juce::PopupMenu::MenuItemIterator it (menu); it.next();)
+        {
+            lastItem = it.getItem().text;
+            id = it.getItem().itemID;
+        }
+        return id;
     };
-    panel->setProperty (Ids::panelCertificateMacId, "");
+    panel->setProperty (Ids::panelCertificateMacId, "An old choice");
 
     panel->setProperty (Ids::panelCertificateMacSelectId, true);
-    ASSERT_TRUE(firstItem.isNotEmpty());
+    EXPECT_EQ(lastItem, "No certificate (ad hoc)");
     EXPECT_FALSE((bool) panel->getProperty (Ids::panelCertificateMacSelectId)) << "the button property is reset at once";
-    EXPECT_EQ(panel->getProperty (Ids::panelCertificateMacId).toString(), "");
+    EXPECT_EQ(panel->getProperty (Ids::panelCertificateMacId).toString(), "An old choice");
 
-    pumpUntil ([&] { return panel->getProperty (Ids::panelCertificateMacId).toString() == firstItem; });
-    EXPECT_EQ(panel->getProperty (Ids::panelCertificateMacId).toString(), firstItem);
+    pumpUntil ([&] { return panel->getProperty (Ids::panelCertificateMacId).toString().isEmpty(); });
+    EXPECT_EQ(panel->getProperty (Ids::panelCertificateMacId).toString(), "");
 }
 #endif

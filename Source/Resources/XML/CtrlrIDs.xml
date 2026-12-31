@@ -168,7 +168,7 @@
   <id name="panelReplaceVst3PluginIds"      text="VST3 identifiers" type="Bool" defaults="Replace with Panel IDs/Keep default IDs" />
   <id name="panelExportResourceEncryption"  text="Encrypt exported panel" type="Bool" defaults="Enabled/Disabled" />
   <id name="panelExportDelayBtwSteps"       text="Delay between steps at export" type="Bool" defaults="Enabled/Disabled" />
-  <id name="panelExportCodesign"            text="Codesign exported panel" type="Bool" defaults="Enabled/Disabled" />
+  <id name="panelExportCodesign"            text="Sign exported panel with" type="Bool" defaults="Selected certificate/No certificate (ad hoc)" />
   <id name="panelPlugType"                  text="VST3 exported instance plugin type" type="VarText" defaults="@plugType"/>
   <id name="panelCertificateMacSelectId"    text="Apple certificate ID" buttonText="Click to select ID" type="ActionButtonText" />
   <id name="panelCertificateMacId"          text="Apple certificate ID selected" type="ReadOnly" />

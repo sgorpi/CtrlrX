@@ -12,6 +12,9 @@
 #include "Lua/Methods/CtrlrLuaMethodManager.h"
 #include "Native/CtrlrInstanceExport.h"
 #include "Native/CtrlrNative.h"
+#if JUCE_MAC
+ #include "Native/CtrlrMac.h"
+#endif
 
 #if JUCE_WINDOWS
  #include <windows.h>
@@ -351,6 +354,106 @@ TEST(ExportVst3Factory, a_plugin_with_new_codes_makes_its_component)
     copy.deleteRecursively();
 }
 #endif
+#endif
+
+// ---- The signature of a macOS export ----
+
+TEST(ExportSigningIdentity, follows_the_two_properties)
+{
+    const juce::String certificate = "Developer ID Application: Jane Doe (ABCDE12345)";
+    EXPECT_EQ(CtrlrInstanceExport::getMacSigningIdentity (true, certificate), certificate);
+    EXPECT_EQ(CtrlrInstanceExport::getMacSigningIdentity (false, certificate), "-");
+    EXPECT_EQ(CtrlrInstanceExport::getMacSigningIdentity (true, ""), "-");
+    EXPECT_EQ(CtrlrInstanceExport::getMacSigningIdentity (false, ""), "-");
+    // What the certificate menu stored before 8.0.100 on a Mac without a certificate
+    EXPECT_EQ(CtrlrInstanceExport::getMacSigningIdentity (true, "Developer ID Application: Ad-HocSigning (No Certificate)"), "-");
+}
+
+#if JUCE_MAC && defined (CTRLRX_VST3_BINARY)
+// The built VST3, copied and changed as an export does it: the panel goes into Contents/Resources.
+class ExportSigning : public testing::Test
+{
+protected:
+    juce::TemporaryFile temp { ".vst3" };
+    const juce::File copy = temp.getFile();
+
+    void SetUp() override
+    {
+        const auto bundle = juce::File (CTRLRX_VST3_BINARY).getParentDirectory().getParentDirectory().getParentDirectory();
+        if (! bundle.isDirectory())
+            GTEST_SKIP() << "Build CtrlrX_VST3 to run this test";
+        ASSERT_TRUE(bundle.copyDirectoryTo (copy));
+        // Signed first, as a released CtrlrX is
+        ASSERT_EQ(run ({ "codesign", "--force", "--deep", "-s", "-", copy.getFullPathName() }), 0) << output;
+        ASSERT_EQ(verify(), 0) << output;
+        ASSERT_TRUE(copy.getChildFile ("Contents/Resources").createDirectory().wasOk());
+        ASSERT_TRUE(copy.getChildFile ("Contents/Resources/test.panel").replaceWithText ("a panel"));
+    }
+
+    void TearDown() override { copy.deleteRecursively(); }
+
+    juce::String output;
+
+    int run (const juce::StringArray &command)
+    {
+        juce::ChildProcess process;
+        if (! process.start (command))
+            return -1;
+        output = process.readAllProcessOutput();
+        process.waitForProcessToFinish (30000);
+        return (int) process.getExitCode();
+    }
+
+    int verify() { return run ({ "codesign", "--verify", "--deep", "--strict", "--verbose=2", copy.getFullPathName() }); }
+
+    juce::Result sign (const juce::String &identity)
+    {
+        juce::String log;
+        const auto result = CtrlrMac::codesignFileMac (copy.getFullPathName(), identity, log);
+        std::cout << log << std::endl;
+        return result;
+    }
+};
+
+TEST_F(ExportSigning, a_changed_bundle_is_valid_again_with_an_ad_hoc_signature)
+{
+    ASSERT_NE(verify(), 0) << "the panel in the bundle breaks CtrlrX's signature";
+    const auto result = sign (CtrlrInstanceExport::getMacSigningIdentity (false, "a certificate"));
+    EXPECT_TRUE(result.wasOk()) << result.getErrorMessage();
+    EXPECT_EQ(verify(), 0) << output;
+    EXPECT_TRUE(probeFactory (copy.getChildFile ("Contents/MacOS").getChildFile (juce::File (CTRLRX_VST3_BINARY).getFileName())).endsWith (" component"));
+}
+
+// A released VST3 has its Finder icon in a file at the top of the bundle, in the resource fork
+TEST_F(ExportSigning, a_bundle_with_a_finder_icon)
+{
+    const auto icon = copy.getChildFile (juce::String ("Icon\r"));
+    ASSERT_TRUE(icon.create().wasOk());
+    ASSERT_EQ(run ({ "xattr", "-wx", "com.apple.ResourceFork", "00010203", icon.getFullPathName() }), 0) << output;
+    const auto result = sign ("-");
+    EXPECT_TRUE(result.wasOk()) << result.getErrorMessage();
+    EXPECT_EQ(verify(), 0) << output;
+}
+
+TEST_F(ExportSigning, has_the_entitlements_of_the_compiler)
+{
+    // Left over by an older CtrlrX, which used this file as it was
+    const auto old = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("CtrlrX_DynamicEntitlements.plist");
+    ASSERT_TRUE(old.replaceWithText ("<plist version=\"1.0\"><dict/></plist>"));
+    EXPECT_TRUE(sign ("-").wasOk());
+    old.deleteFile();
+    EXPECT_EQ(run ({ "codesign", "-d", "--entitlements", ":-", copy.getFullPathName() }), 0) << output;
+    EXPECT_TRUE(output.contains ("com.apple.security.cs.allow-jit")) << output;
+    EXPECT_TRUE(output.contains ("com.apple.security.cs.allow-unsigned-executable-memory")) << output;
+}
+
+TEST_F(ExportSigning, an_unknown_certificate_fails_with_the_output_of_codesign)
+{
+    const auto result = sign ("Developer ID Application: Nobody (0000000000)");
+    EXPECT_FALSE(result.wasOk());
+    EXPECT_TRUE(result.getErrorMessage().contains ("no identity found")) << result.getErrorMessage();
+    EXPECT_TRUE(copy.isDirectory());
+}
 #endif
 
 // ---- The Linux launcher (the text is tested on every OS that has '/' paths) ----

@@ -42,6 +42,13 @@ namespace CtrlrInstanceExport
         them in every arm64 part of a Mach-O file and returns the number of places. */
     int replaceSplitArm64Codes (juce::MemoryBlock &machO, const juce::String &newForCTrX, const juce::String &newForCTrl);
 
+    /** The entry of the certificate menu for an ad hoc signature. It stores an empty certificate. */
+    inline constexpr const char *noCertificateText = "No certificate (ad hoc)";
+
+    /** The identity for "codesign -s": the panel's certificate, or "-" (ad hoc) if there is none or
+        the panel doesn't use it. */
+    juce::String getMacSigningIdentity (bool useCertificate, const juce::String &certificate);
+
     /** $XDG_DATA_HOME, or ~/.local/share: application launchers and icons of the user. */
     juce::File getUserDataDirectory();
     /** ~/.local/bin. The XDG standard has no variable for it. */

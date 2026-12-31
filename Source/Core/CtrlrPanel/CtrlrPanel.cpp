@@ -16,6 +16,7 @@
 #include "CtrlrComponents/CtrlrComponent.h"
 #include "CtrlrComponents/Buttons/CtrlrToggleButton.h"
 #include "CtrlrInlineUtilitiesGUI.h"
+#include "Native/CtrlrInstanceExport.h"
 
 CtrlrPanel::CtrlrPanel(CtrlrManager &_owner)
 		: owner(_owner),
@@ -547,11 +548,7 @@ void CtrlrPanel::getCodeSigningIdentityFromPopup(std::function<void (const juce:
                 {
                     std::cout << debugType << " - WARNING: Parsing completed, but no identities were extracted. Full output may contain only the fallback identity." << std::endl;
                     
-                    // Since no real identities were found, we manually add the fallback identity
-                    // This is a necessary step because the original flow expects identities to populate the menu.
-                    identities.add("Developer ID Application: Ad-HocSigning (No Certificate)");
-                    
-                    // The menu will now be populated, but we have logged the parsing failure warning.
+                    // The menu then has only the "no certificate" item.
                 }
                 else
                 {
@@ -564,6 +561,10 @@ void CtrlrPanel::getCodeSigningIdentityFromPopup(std::function<void (const juce:
                 {
                     menu.addItem(i + 1, identities[i]);
                 }
+                // Updated v8.0.100. Always there, so that a chosen certificate can be cleared.
+                if (!identities.isEmpty())
+                    menu.addSeparator();
+                menu.addItem(identities.size() + 1, CtrlrInstanceExport::noCertificateText);
 
                 WeakReference<CtrlrPanel> safeThis (this);
                 PU::show (menu, [safeThis, identities, debugType, onChosen] (const int result)
@@ -573,7 +574,7 @@ void CtrlrPanel::getCodeSigningIdentityFromPopup(std::function<void (const juce:
 
                     if (result > 0)
                     {
-                        juce::String selected = identities[result - 1];
+                        juce::String selected = identities[result - 1]; // empty for "no certificate"
                         std::cout << debugType << " - Selected Identity: " << selected << std::endl;
                         if (onChosen)
                             onChosen (selected);
@@ -725,11 +726,8 @@ void CtrlrPanel::valueTreePropertyChanged (ValueTree &treeWhosePropertyHasChange
                 // The popup is asynchronous: the property is set once an identity is chosen.
                 getCodeSigningIdentityFromPopup ([this] (const String &selectedIdentity)
                 {
-                    if (selectedIdentity.isNotEmpty())
-                    {
-                        // Set the property with the selected certificate identity
-                        setProperty(Ids::panelCertificateMacId, selectedIdentity);
-                    }
+                    // Set the property with the selected certificate identity (empty: ad hoc)
+                    setProperty(Ids::panelCertificateMacId, selectedIdentity);
                 });
             }
             setProperty(property, false);

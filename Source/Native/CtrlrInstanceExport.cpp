@@ -284,6 +284,13 @@ int replaceSplitArm64Codes (MemoryBlock &machO, const String &newForCTrX, const 
     return count;
 }
 
+String getMacSigningIdentity (const bool useCertificate, const String &certificate)
+{
+    // Before 8.0.100 the certificate menu stored this text when the Mac had no certificate
+    const bool isOldAdHocText = certificate == "Developer ID Application: Ad-HocSigning (No Certificate)";
+    return useCertificate && certificate.trim().isNotEmpty() && ! isOldAdHocText ? certificate.trim() : String ("-");
+}
+
 File getUserDataDirectory()
 {
     const String fromVariable = SystemStats::getEnvironmentVariable ("XDG_DATA_HOME", {});
