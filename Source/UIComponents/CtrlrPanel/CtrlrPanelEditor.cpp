@@ -201,7 +201,7 @@ CtrlrPanelEditor::CtrlrPanelEditor(CtrlrPanel &_owner, CtrlrManager &_ctrlrManag
 
     if ((juce::SystemStats::getOperatingSystemType() & juce::SystemStats::MacOSX) != 0) {
     // On macOS, default to true only if the running app has the correct JIT entitlements, otherwise false
-        setProperty(Ids::uiPanelJitMode, isAppSignedWithEntitlements());  // Added v5.6.36. Set LuaJIT to Interpretor only OR Full mode with compilator (requires macOS deep codesigning to prevent crash)
+        setProperty(Ids::uiPanelJitMode, CtrlrLuaManager::isJitAllowed());  // Added v5.6.36. Set LuaJIT to Interpretor only OR Full mode with compilator (requires macOS deep codesigning to prevent crash)
     }
     else {
     // Windows, Linux, etc. default to full JIT mode

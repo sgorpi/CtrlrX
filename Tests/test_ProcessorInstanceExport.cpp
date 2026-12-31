@@ -406,10 +406,12 @@ protected:
 
     int verify() { return run ({ "codesign", "--verify", "--deep", "--strict", "--verbose=2", copy.getFullPathName() }); }
 
-    juce::Result sign (const juce::String &identity)
+    juce::Result sign (const juce::String &identity) { return sign (copy, identity); }
+
+    juce::Result sign (const juce::File &file, const juce::String &identity)
     {
         juce::String log;
-        const auto result = CtrlrMac::codesignFileMac (copy.getFullPathName(), identity, log);
+        const auto result = CtrlrMac::codesignFileMac (file.getFullPathName(), identity, log);
         std::cout << log << std::endl;
         return result;
     }
@@ -435,14 +437,20 @@ TEST_F(ExportSigning, a_bundle_with_a_finder_icon)
     EXPECT_EQ(verify(), 0) << output;
 }
 
-TEST_F(ExportSigning, has_the_entitlements_of_the_compiler)
+// Only a program has entitlements: a plugin runs with those of its host. So this signs a copy of
+// the test program, not the VST3.
+TEST_F(ExportSigning, a_program_has_the_entitlements_of_the_compiler)
 {
+    const juce::TemporaryFile temporaryProgram (".program");
+    const auto program = temporaryProgram.getFile();
+    ASSERT_TRUE(juce::File::getSpecialLocation (juce::File::currentExecutableFile).copyFileTo (program));
     // Left over by an older CtrlrX, which used this file as it was
     const auto old = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("CtrlrX_DynamicEntitlements.plist");
     ASSERT_TRUE(old.replaceWithText ("<plist version=\"1.0\"><dict/></plist>"));
-    EXPECT_TRUE(sign ("-").wasOk());
+    const auto result = sign (program, "-");
     old.deleteFile();
-    EXPECT_EQ(run ({ "codesign", "-d", "--entitlements", ":-", copy.getFullPathName() }), 0) << output;
+    EXPECT_TRUE(result.wasOk()) << result.getErrorMessage();
+    EXPECT_EQ(run ({ "codesign", "-d", "--entitlements", "-", "--xml", program.getFullPathName() }), 0) << output;
     EXPECT_TRUE(output.contains ("com.apple.security.cs.allow-jit")) << output;
     EXPECT_TRUE(output.contains ("com.apple.security.cs.allow-unsigned-executable-memory")) << output;
 }
@@ -451,7 +459,9 @@ TEST_F(ExportSigning, an_unknown_certificate_fails_with_the_output_of_codesign)
 {
     const auto result = sign ("Developer ID Application: Nobody (0000000000)");
     EXPECT_FALSE(result.wasOk());
-    EXPECT_TRUE(result.getErrorMessage().contains ("no identity found")) << result.getErrorMessage();
+    // The text of codesign itself depends on the macOS version
+    const auto reason = result.getErrorMessage().fromFirstOccurrenceOf ("Codesign failed with output:\n", false, false);
+    EXPECT_TRUE(reason.trim().isNotEmpty()) << result.getErrorMessage();
     EXPECT_TRUE(copy.isDirectory());
 }
 #endif

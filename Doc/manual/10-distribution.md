@@ -170,6 +170,7 @@ start on Apple Silicon until you sign it yourself.
 **LuaJIT on macOS.** The compiler of LuaJIT needs an entitlement in the signature. Released versions of
 CtrlrX and exported instances have it. A build of your own without it runs the panel's Lua with the
 interpreter only, which is slower, whatever the panel property *LuaJIT Mode* (`uiPanelJitMode`) says.
+For a plugin, the signature of the host program counts, not that of the plugin.
 
 > ⚠️ Gotcha: an instance keeps its settings in a folder with the panel's name in your home folder.
 > So you can't save the program itself under that name there; choose another name or place.
