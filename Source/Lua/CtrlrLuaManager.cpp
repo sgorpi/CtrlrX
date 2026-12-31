@@ -205,6 +205,24 @@ CtrlrLuaManager::~CtrlrLuaManager()
 	}
 }
 
+std::optional<bool> &CtrlrLuaManager::jitAllowedForTests()
+{
+	static std::optional<bool> answer;
+	return (answer);
+}
+
+bool CtrlrLuaManager::isJitAllowed()
+{
+	if (jitAllowedForTests().has_value())
+		return (*jitAllowedForTests());
+#if JUCE_MAC
+	static const bool hasEntitlement = CtrlrPanelEditor::isAppSignedWithEntitlements();
+	return (hasEntitlement);
+#else
+	return (true);
+#endif
+}
+
 void CtrlrLuaManager::createLuaState()
 {
 	luaState = luaL_newstate();
@@ -214,6 +232,11 @@ void CtrlrLuaManager::createLuaState()
 		return;
 	}
 	luaL_openlibs(luaState);
+
+	// Added v8.0.100. Before any script of the panel runs; the property uiPanelJitMode comes later,
+	// with the panel's editor. The audio state never opens the jit library, so its compiler is off.
+	if (!isJitAllowed())
+		luaL_dostring(luaState, "jit.off()");
 
 	lua_pushcfunction(luaState, luaopen_bit);
 	lua_pushliteral(luaState, "bit");

@@ -714,19 +714,21 @@ void CtrlrPanelEditor::valueTreePropertyChanged(ValueTree &treeWhosePropertyHasC
 				
 				if (jitRequested)
 				{
-#if JUCE_MAC
 					// On macOS, verify if the binary has the required Hardened Runtime entitlement
-					if (!isAppSignedWithEntitlements())
+					// Windows / Linux don't require this entitlement restriction
+					if (!CtrlrLuaManager::isJitAllowed())
 					{
 						luaL_dostring(L, "jit.off()");
+
+						// A panel that was saved with the compiler on, for example on Windows: it runs
+						// without it and keeps its value. The message is for a user who turns it on.
+						if (owner.getRestoreState())
+							return;
+
 						String warningMsg = "Cannot enable JIT. Missing 'com.apple.security.cs.allow-unsigned-executable-memory' entitlement on this macOS build.";
 						_DBG("LuaJIT Warning: " + warningMsg);
 						
-						juce::NativeMessageBox::showMessageBoxAsync (
-							juce::AlertWindow::WarningIcon,
-							"LuaJIT Warning",
-							warningMsg
-						);
+						AW::showMessageBox (juce::MessageBoxIconType::WarningIcon, "LuaJIT Warning", warningMsg);
 						
 						// verify if the instance is restricted to prevent updating the value and then changing the binary
 						bool isRestricted = owner.getOwner().getInstanceMode() == InstanceSingleRestricted;
@@ -747,10 +749,6 @@ void CtrlrPanelEditor::valueTreePropertyChanged(ValueTree &treeWhosePropertyHasC
 					{
 						luaL_dostring(L, "jit.on()");
 					}
-#else
-					// Windows / Linux don't require this entitlement restriction
-					luaL_dostring(L, "jit.on()");
-#endif
 				}
 				else
 				{

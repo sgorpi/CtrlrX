@@ -103,6 +103,7 @@ class CtrlrPanelEditor  :	public Component,
 		void saveLayout();
 		bool getRestoreState()					{ return (currentRestoreState); }
 		void setRestoreState(const bool _state) { currentRestoreState = _state; }
+		static bool isAppSignedWithEntitlements();
 		void reloadResources (Array <CtrlrPanelResource*> resourcesThatChanged);
         // void showComponentRuntimeConfig(CtrlrComponent *componentToConfigure); // Useless. Related to the WIN crash on LnF switch
 		void searchForProperty();
@@ -154,5 +155,4 @@ class CtrlrPanelEditor  :	public Component,
         WeakReference<CtrlrNotificationCallback> notificationCallback;
         Component* editorComponentsInEditMode[3];
         Component* editorComponents[2];
-        bool isAppSignedWithEntitlements();
 };

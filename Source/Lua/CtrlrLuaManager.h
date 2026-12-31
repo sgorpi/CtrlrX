@@ -49,6 +49,11 @@ class CtrlrLuaManager : public ValueTree::Listener
 		void createLuaState();
 		void createLuaStateAudio();
 
+		/** False on macOS when the running program lacks the entitlement that LuaJIT's compiler needs. */
+		static bool isJitAllowed();
+		/** Replaces the answer of isJitAllowed(). For tests only. */
+		static std::optional<bool> &jitAllowedForTests();
+
 		void restoreState (const ValueTree &savedState);
 		const String getLastError()							{ return (lastError); }
 		lua_State *getLuaState()							{ return (luaState); }
