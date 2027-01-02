@@ -473,7 +473,7 @@ TEST(LinuxLauncher, plain_names)
 {
     EXPECT_EQ(CtrlrInstanceExport::makeDesktopEntry ("My Panel", juce::File ("/home/me/My Panel"), juce::File ("/home/me/icon.png")),
               "[Desktop Entry]\nType=Application\nName=My Panel\nExec=\"/home/me/My Panel\"\nIcon=/home/me/icon.png\n"
-              "Terminal=false\nCategories=AudioVideo;Audio;\n");
+              "Terminal=false\nCategories=AudioVideo;Audio;\nStartupWMClass=My Panel\n");
 }
 
 TEST(LinuxLauncher, special_characters_are_escaped)

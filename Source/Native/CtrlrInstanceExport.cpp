@@ -344,6 +344,7 @@ String makeDesktopEntry (const String &name, const File &executable, const File 
            "Exec=\"" + escapeDesktopValue (exec) + "\"\n"
            "Icon=" + escapeDesktopValue (icon.getFullPathName()) + "\n"
            "Terminal=false\n"
-           "Categories=AudioVideo;Audio;\n";
+           "Categories=AudioVideo;Audio;\n"
+           "StartupWMClass=" + escapeDesktopValue (name) + "\n"; // the window's WM_CLASS, see CtrlrStandaloneWindow
 }
 }

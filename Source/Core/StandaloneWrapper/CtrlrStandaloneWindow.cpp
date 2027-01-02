@@ -5,8 +5,34 @@
 #include "CtrlrPanel/CtrlrPanelEditor.h"
 #include "CtrlrPanel/CtrlrViewPortOptions.h"
 #include "CtrlrInlineUtilitiesGUI.h"
+#include "CtrlrInstanceExport.h"
 
 extern AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+
+namespace
+{
+    String instanceWindowClass;
+
+   #if JUCE_LINUX
+    // For a desktop that finds no launcher: a build that isn't installed, an instance that was moved
+    Image makeWindowIcon (CtrlrPanel *instancePanel)
+    {
+        MemoryBlock svg;
+        if (instancePanel != nullptr)
+            svg = CtrlrInstanceExport::getPanelIconSvg (*instancePanel);
+        if (svg.isEmpty())
+            svg = MemoryBlock (BinaryData::ctrlrx_logo_svg, (size_t) BinaryData::ctrlrx_logo_svgSize);
+
+        const MemoryBlock png = CtrlrInstanceExport::renderIconPng (svg, 128);
+        return ImageFileFormat::loadFrom (png.getData(), png.getSize());
+    }
+   #endif
+}
+
+String CtrlrStandaloneWindow::getWindowClass()
+{
+    return instanceWindowClass.isNotEmpty() ? instanceWindowClass : String (ProjectInfo::projectName);
+}
 
 CtrlrStandaloneWindow::CtrlrStandaloneWindow (const String& title, const Colour& backgroundColour)
 	:	DocumentWindow (title, backgroundColour, DocumentWindow::allButtons, true),
@@ -16,6 +42,11 @@ CtrlrStandaloneWindow::CtrlrStandaloneWindow (const String& title, const Colour&
         restoreState(true)
 {
 	filter = createPluginFilter();
+   #if JUCE_LINUX
+	if (auto *processor = dynamic_cast<CtrlrProcessor*>(filter))
+		if (processor->getManager().isSingleInstance())
+			instanceWindowClass = processor->getManager().getInstanceName();
+   #endif
 	setTitleBarButtonsRequired (DocumentWindow::allButtons, false);
 	setUsingNativeTitleBar (true);
     setResizable(true, true);  // default. Set to false, false to lock, hide the corner resizer
@@ -137,6 +168,11 @@ CtrlrStandaloneWindow::CtrlrStandaloneWindow (const String& title, const Colour&
     
     restoreState = false;
     setVisible (true);
+
+   #if JUCE_LINUX
+    if (auto *peer = getPeer())
+        peer->setIcon (makeWindowIcon (ctrlrProcessor->getManager().isSingleInstance() ? ctrlrProcessor->getManager().getActivePanel() : nullptr));
+   #endif
 }
 
 CtrlrStandaloneWindow::~CtrlrStandaloneWindow()

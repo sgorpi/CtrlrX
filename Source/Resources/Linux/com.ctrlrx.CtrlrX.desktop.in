@@ -6,5 +6,5 @@ Exec=CtrlrX %U
 Icon=com.ctrlrx.CtrlrX
 Terminal=false
 Categories=AudioVideo;Audio;
-StartupWMClass=ctrlr-x
+StartupWMClass=CtrlrX
 

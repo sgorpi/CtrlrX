@@ -137,7 +137,7 @@ class CtrlrApplication : public JUCEApplication
 
                 const String getApplicationName()
                 {
-                        return (ProjectInfo::projectName);
+                        return (CtrlrStandaloneWindow::getWindowClass());
                 }
 
                 const String getApplicationVersion()
