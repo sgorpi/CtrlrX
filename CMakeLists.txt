@@ -52,12 +52,7 @@ project(${PROJECT_NAME} VERSION ${CURRENT_VERSION})
 # -----------------------------------------------------------------------
 if(LINUX)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(libudev REQUIRED libudev)
     pkg_check_modules(x11 REQUIRED x11)
-    pkg_check_modules(zlib REQUIRED zlib)
-    pkg_check_modules(gtk3 REQUIRED gtk+-3.0) 
-    pkg_check_modules(webkit REQUIRED webkit2gtk-4.1)
-    pkg_check_modules(curl REQUIRED libcurl)
     if(CTRLRX_USE_SYSTEM_JUCE)
         pkg_check_modules(flac QUIET flac)
         pkg_check_modules(vorbisfile QUIET vorbisfile)
@@ -67,12 +62,8 @@ if(LINUX)
     endif()
 
     include_directories(SYSTEM
-        ${gtk3_INCLUDE_DIRS}
-        ${webkit_INCLUDE_DIRS}
         ${x11_INCLUDE_DIRS}
-        ${curl_INCLUDE_DIRS}
     )
-    set(JUCE_USE_WEBKIT_4_1 ON CACHE INTERNAL "")
 endif()
 
 # -----------------------------------------------------------------------
@@ -343,10 +334,10 @@ endif()
 if(LINUX)
     target_link_libraries(SharedCode INTERFACE
         ${x11_LIBRARIES}
-        ${libudev_LIBRARIES}
-        ${zlib_LIBRARIES}
-        ${curl_LIBRARIES}
     )
+    # Updated v8.0.100. A library that is linked but not used still stops CtrlrX from starting when it is
+    # missing: Ubuntu's libcurl-gnutls.so.4 does not exist on Fedora. JUCE adds libatomic for Clang.
+    target_link_options(SharedCode INTERFACE -Wl,--as-needed)
 
     if(CTRLRX_USE_SYSTEM_JUCE)
         if(flac_FOUND AND vorbisfile_FOUND AND vorbisenc_FOUND AND vorbis_FOUND AND ogg_FOUND)
@@ -492,7 +483,7 @@ if(LINUX)
     set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/Linux/postinst")
     set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/Linux/postrm-rpm")
     set(CPACK_RPM_PACKAGE_AUTOREQ "OFF")
-    set(CPACK_RPM_PACKAGE_REQUIRES "libcurl, systemd-libs, libX11")
+    set(CPACK_RPM_PACKAGE_REQUIRES "alsa-lib, fontconfig, freetype, libX11, libXcursor, libXext, libXinerama, libXrandr")
     set(CPACK_RPM_PACKAGE_SUMMARY "MIDI Control Surface Framework & Editor")
     set(CPACK_RPM_PACKAGE_DESCRIPTION "With CtrlrX, control any MIDI enabled hardware: synthesizers, drum machines, effects, samplers.")
 

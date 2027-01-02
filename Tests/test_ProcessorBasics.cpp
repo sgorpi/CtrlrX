@@ -206,7 +206,7 @@ TEST_F(ProcessorInstance, audio_processing_clears_audio_buffer)
 // CtrlrX builds with JUCE_WEB_BROWSER=0 (and JUCE itself loads browser deps via dlopen only when
 // enabled). Linking GTK3 / WebKit2GTK / JavaScriptCoreGTK into CtrlrX.so pulls in system GLib /
 // GObject symbols that clash with hosts bundling their own GLib (such as Ardour and Mixbus).
-TEST(LinuxBinaryLinkage, vst3_does_not_link_gtk_or_webkit)
+TEST(LinuxBinaryLinkage, vst3_does_not_link_libraries_it_does_not_need)
 {
 #ifndef CTRLRX_VST3_BINARY
     GTEST_SKIP() << "CtrlrX_VST3 target is not enabled";
@@ -263,6 +263,9 @@ TEST(LinuxBinaryLinkage, vst3_does_not_link_gtk_or_webkit)
         EXPECT_EQ(lib.find("webkit"), std::string::npos) << "Unexpected WebKit dependency: " << lib;
         EXPECT_EQ(lib.find("javascriptcore"), std::string::npos) << "Unexpected JavaScriptCore dependency: " << lib;
         EXPECT_EQ(lib.find("glib-2.0"), std::string::npos) << "Unexpected GLib dependency: " << lib;
+        // Not used. Ubuntu's libcurl-gnutls.so.4 doesn't exist on Fedora, so the RPM didn't start there.
+        for (const char* unused : { "libcurl", "libudev", "libatomic" })
+            EXPECT_EQ(lib.find(unused), std::string::npos) << "Unused library linked: " << lib;
     }
 #endif
 }

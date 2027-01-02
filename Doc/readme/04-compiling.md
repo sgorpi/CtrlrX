@@ -85,10 +85,8 @@ No JUCE, Lua, LuaJIT or luabind installation is needed, see
 
 ### Linux prerequisites
 
-CtrlrX links against the system's ALSA, X11, GTK and WebKit libraries, so you need their
-development packages. The required set is not a matter of taste: [CMakeLists.txt](../../CMakeLists.txt#L55-L59)
-asks `pkg-config` for `libudev`, `x11`, `zlib`, `gtk+-3.0` and `webkit2gtk-4.1`, and configuring
-fails immediately if any of them is missing.
+CtrlrX links against the system's ALSA, X11, FreeType and Fontconfig libraries, so you need their
+development packages. Since 8.0.100 it no longer needs GTK, WebKit, libudev or curl.
 
 **Debian / Ubuntu** (tested on Ubuntu 24.04, which is also what CI uses):
 
@@ -100,8 +98,6 @@ sudo apt install -y \
     libfreetype-dev libfontconfig1-dev \
     libx11-dev libxext-dev libxrender-dev libxcomposite-dev \
     libxinerama-dev libxrandr-dev libxcursor-dev \
-    libgtk-3-dev libwebkit2gtk-4.1-dev \
-    libudev-dev zlib1g-dev \
     libboost-dev
 ```
 
@@ -114,30 +110,19 @@ sudo dnf install -y \
     freetype-devel fontconfig-devel \
     libX11-devel libXext-devel libXrender-devel libXcomposite-devel \
     libXinerama-devel libXrandr-devel libXcursor-devel \
-    gtk3-devel webkit2gtk4.1-devel \
-    systemd-devel zlib-devel \
     boost-devel
 ```
 
-`systemd-devel` is what provides `libudev.pc` on Fedora.
-
 **Other distributions:** map the list above to your package manager. The names differ, the libraries
 do not. On Arch, for example, `base-devel cmake ninja alsa-lib freetype2 fontconfig libx11 libxext
-libxrender libxcomposite libxinerama libxrandr libxcursor gtk3 webkit2gtk-4.1 systemd-libs zlib
-boost` covers it.
+libxrender libxcomposite libxinerama libxrandr libxcursor boost`
+covers it.
 
 > 💡 **Tip: running the GUI over SSH or in a container:** the Standalone app and the test suite both
 > need an X display. Install `xvfb` and prefix commands with `xvfb-run` (this is how CI does it).
 
-> ⚠️ **Gotcha: `webkit2gtk-4.1`, not 4.0:** older guides list `libwebkit2gtk-4.0-dev`. CtrlrX asks
-> for **4.1**. During configure you will still see JUCE probe for the old one:
-> `Package 'webkit2gtk-4.0', required by 'virtual:world', not found`. That line is harmless
-> (CtrlrX builds with `JUCE_WEB_BROWSER=0`) and configuring continues. Only if it does stop the
-> configure, alias the pkg-config file rather than installing the obsolete 4.0 package:
-> ```bash
-> sudo ln -sf /usr/lib/x86_64-linux-gnu/pkgconfig/webkit2gtk-4.1.pc \
->             /usr/lib/x86_64-linux-gnu/pkgconfig/webkit2gtk-4.0.pc
-> ```
+> During configure, JUCE can still say `Package 'webkit2gtk-4.0', required by 'virtual:world', not found`.
+> That line is harmless: CtrlrX builds with `JUCE_WEB_BROWSER=0`.
 
 <details>
 <summary>Packages older instructions asked for, and whether you still need them</summary>
@@ -146,6 +131,9 @@ boost` covers it.
 |---|---|
 | `binutils-dev`, `libiberty-dev`, `libsframe1` | **Not needed.** [cmake/Findlibbfd.cmake](../../cmake/Findlibbfd.cmake) is no longer used by the build. CI still installs them, harmlessly. |
 | `libcurl4-gnutls-dev` | **Not needed.** The build sets `JUCE_USE_CURL=0`. |
+| `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` | **Not needed** since 8.0.100. The build sets `JUCE_WEB_BROWSER=0`. |
+| `libudev-dev` | **Not needed** since 8.0.100. |
+| `zlib1g-dev` | Comes with `libfreetype-dev`. |
 | `libgl1-mesa-dev`, `libglapi-mesa`, `libglu1-mesa-dev` | **Not needed.** No OpenGL JUCE module is linked. |
 | `libtiff-dev` | **Not needed.** |
 | `xorg-dev` | Convenient umbrella for the individual `libx*-dev` packages, installing it instead is fine. |
@@ -547,7 +535,7 @@ can hold stale cached paths.
 
 | Symptom | Cause and fix |
 |---|---|
-| `Could NOT find PkgConfig` / `None of the required 'gtk+-3.0' found` (Linux) | A development package is missing. Re-run the [Linux](#linux-prerequisites) install command; the message names the pkg-config module, e.g. `webkit2gtk-4.1` → `libwebkit2gtk-4.1-dev`. |
+| `Could NOT find PkgConfig` / `None of the required 'x11' found` (Linux) | A development package is missing. Re-run the [Linux](#linux-prerequisites) install command; the message names the pkg-config module, e.g. `x11` → `libx11-dev`. |
 | `CMake 3.25 or higher is required` | Your distribution's CMake is too old. Install a current one from [cmake.org](https://cmake.org/download/), `pip install cmake`, or Homebrew. |
 | `boost/…: No such file or directory` | Neither system Boost nor the vendored copy is available. Install `libboost-dev`, or `cd Source/Misc/boost && unzip boost.zip`. |
 | `LuaJIT: build output found in the vendored source tree` at configure time | Someone ran LuaJIT's own `make`/`msvcbuild.bat` in `Source/Misc/luajit`. Generated headers there shadow the ones CMake generates. Fix: `git clean -xdf Source/Misc/luajit`. |
