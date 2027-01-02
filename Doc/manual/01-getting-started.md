@@ -138,8 +138,8 @@ later chapters walk you through each menu as you need it.
 options. When you close the window after a change, the Standalone offers to restart, because some
 settings apply only then.
 
-> ⚠️ Gotcha: in a DAW, some shortcuts don't reach the plugin, because the DAW keeps them. In Bitwig on
-> Linux, for example, **Ctrl+E** does nothing. Use the menu item, or build the panel in the Standalone.
+> ⚠️ Gotcha: the shortcuts of the menus, such as **Ctrl+E**, work in the Standalone only. In a DAW, use
+> the menu item, or build the panel in the Standalone.
 
 ### Where CtrlrX keeps its files
 
