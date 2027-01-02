@@ -138,6 +138,31 @@ later chapters walk you through each menu as you need it.
 options. When you close the window after a change, the Standalone offers to restart, because some
 settings apply only then.
 
+> ⚠️ Gotcha: in a DAW, some shortcuts don't reach the plugin, because the DAW keeps them. In Bitwig on
+> Linux, for example, **Ctrl+E** does nothing. Use the menu item, or build the panel in the Standalone.
+
+### Where CtrlrX keeps its files
+
+The settings, the images and other resources of the panels you opened, and the scripts of external Lua
+editing are in one folder:
+
+| System | Folder |
+|---|---|
+| Linux | `~/.config/CtrlrX`, or `$XDG_CONFIG_HOME/CtrlrX` if that variable is set |
+| macOS | `~/Library/Preferences/CtrlrX` |
+| Windows | `%APPDATA%\CtrlrX` |
+
+**Linux, after an update:** before 8.0.100 the folder was `~/CtrlrX`. If you have that one, CtrlrX goes
+on using it and moves nothing. To move it yourself, close CtrlrX and your DAW, then run:
+
+```bash
+mv ~/CtrlrX ~/.config/CtrlrX
+ln -s ~/.config/CtrlrX ~/CtrlrX   # only if you also use an older version
+```
+
+If `~/.config/CtrlrX` exists already, `mv` would put the old folder inside it: rename that one first. When
+both folders have settings, CtrlrX uses the one in `~/.config`.
+
 ## Open a panel
 
 **File → Open Panel** lists the panel files in a folder (`.panel`, `.panelz`, `.bpanel`, `.bpanelz`).

@@ -172,8 +172,12 @@ CtrlrX and exported instances have it. A build of your own without it runs the p
 interpreter only, which is slower, whatever the panel property *LuaJIT Mode* (`uiPanelJitMode`) says.
 For a plugin, the signature of the host program counts, not that of the plugin.
 
-> ⚠️ Gotcha: an instance keeps its settings in a folder with the panel's name in your home folder.
-> So you can't save the program itself under that name there; choose another name or place.
+**Settings on Linux.** An instance keeps its settings and resources in `~/.config/<panel name>`, or in
+`$XDG_CONFIG_HOME/<panel name>` if that variable is set. An instance that already has the folder of
+versions before 8.0.100, `~/<panel name>`, goes on using it.
+
+> ⚠️ Gotcha: with such an older folder you can't save the program itself under the panel's name in your
+> home folder; choose another name or place.
 
 ## The menus of an exported panel
 
@@ -278,7 +282,7 @@ are documented in detail on the project wiki:
 | Images/artwork missing after moving a panel from old Ctrlr to CtrlrX | [Fixing missing panel resources when migrating](https://github.com/damiensellier/CtrlrX/wiki/FIX-for-missing-panel-resources-%28images-etc%29-when-migrating-from-Ctrlr-to-CtrlrX) |
 | Native file dialogs misbehave on macOS Big Sur and later | [Uncheck OS-native dialog windows (macOS Big Sur+)](https://github.com/damiensellier/CtrlrX/wiki/Uncheck-OS-native-dialog-widows-(macOS-BigSur-&-above)) |
 | CtrlrX crashes immediately on startup | [Reset Ctrlr if it crashes on startup](https://github.com/damiensellier/CtrlrX/wiki/Reset-CTRLR-if-it-crashes-on-startup) |
-| Where are my settings stored? | [Ctrlr.settings file location](https://github.com/damiensellier/CtrlrX/wiki/Ctrlr.settings-file-location) |
+| Where are my settings stored? | [Chapter 1](01-getting-started.md#where-ctrlrx-keeps-its-files) |
 
 > 🔗 Deeper: the full, up-to-date list lives in the
 > [CtrlrX wiki](https://github.com/damiensellier/CtrlrX/wiki).
