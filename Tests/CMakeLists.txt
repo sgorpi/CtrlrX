@@ -8,6 +8,8 @@ FetchContent_Declare(
 )
 # For Windows: Prevent overriding the parent project's compiler/linker settings
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+# The DEB and RPM packages must not install GoogleTest
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 # Provides gtest_discover_tests(), which registers every TEST_F/TEST_P as its own ctest

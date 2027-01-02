@@ -82,7 +82,8 @@ if(CTRLRX_USE_SYSTEM_JUCE)
     find_package(JUCE CONFIG REQUIRED)
     message(STATUS "Using system JUCE package")
 else()
-    add_subdirectory(JUCE)
+    # EXCLUDE_FROM_ALL: the DEB and RPM packages must not install the headers of JUCE
+    add_subdirectory(JUCE EXCLUDE_FROM_ALL)
     message(STATUS "Using vendored JUCE submodule")
 endif()
 
