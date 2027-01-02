@@ -12,6 +12,7 @@ class CtrlrStandaloneWindow	: public DocumentWindow, public ActionListener, publ
 		AudioProcessor *getFilter();
 		virtual PropertySet* getGlobalSettings();
 		void closeButtonPressed();
+		bool keyPressed (const KeyPress &key) override;
 
 		/** Linux: the WM_CLASS of the windows, by which the desktop finds the launcher (its
 			StartupWMClass) and the icon. CtrlrX, or the name of an exported instance. */

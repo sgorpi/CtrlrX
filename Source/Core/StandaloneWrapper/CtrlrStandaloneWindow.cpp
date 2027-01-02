@@ -34,6 +34,20 @@ String CtrlrStandaloneWindow::getWindowClass()
     return instanceWindowClass.isNotEmpty() ? instanceWindowClass : String (ProjectInfo::projectName);
 }
 
+bool CtrlrStandaloneWindow::keyPressed (const KeyPress &key)
+{
+   #if JUCE_LINUX
+    // Added v8.0.100. JUCE gives keypad minus the code of XK_hyphen (a soft hyphen), not of a minus or
+    // of KeyPress::numberPadSubtract, so no shortcut matched it (#283)
+    constexpr int keypadMinusFromJuce = 0xad;
+    if (key.getKeyCode() == keypadMinusFromJuce && ctrlrProcessor != nullptr)
+        return ctrlrProcessor->getManager().getCommandManager().getKeyMappings()
+                   ->keyPressed (KeyPress (KeyPress::numberPadSubtract, key.getModifiers(), 0), this);
+   #endif
+
+    return DocumentWindow::keyPressed (key);
+}
+
 CtrlrStandaloneWindow::CtrlrStandaloneWindow (const String& title, const Colour& backgroundColour)
 	:	DocumentWindow (title, backgroundColour, DocumentWindow::allButtons, true),
 		ctrlrProcessor(nullptr),

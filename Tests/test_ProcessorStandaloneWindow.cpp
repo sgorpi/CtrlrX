@@ -37,6 +37,22 @@ protected:
     CtrlrManager &manager() { return dynamic_cast<CtrlrProcessor*> (window->getFilter())->getManager(); }
 };
 
+TEST_F(StandaloneWindow, keypad_minus_zooms_out)
+{
+    manager().addPanel (juce::ValueTree (Ids::panel));
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+    ASSERT_NE(manager().getActivePanel(), nullptr);
+    auto *editor = manager().getActivePanel()->getEditor();
+    ASSERT_NE(editor, nullptr);
+    editor->setProperty (Ids::uiPanelZoom, 1.0);
+
+    // What JUCE sends for Ctrl + keypad minus: the code of XK_hyphen
+    const juce::KeyPress fromJuce (0xad, juce::ModifierKeys::commandModifier, '-');
+    EXPECT_TRUE(window->keyPressed (fromJuce));
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+    EXPECT_NEAR((double) editor->getProperty (Ids::uiPanelZoom), 0.9, 1e-6);
+}
+
 TEST_F(StandaloneWindow, the_launcher_names_the_windows_class)
 {
     EXPECT_EQ(CtrlrStandaloneWindow::getWindowClass(), "CtrlrX");

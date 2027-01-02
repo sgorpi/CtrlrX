@@ -32,7 +32,7 @@ the same, rebased on JUCE 8.0.12.
 | JUCE file | JUCE 6 change | State on JUCE 8.0.12 |
 |---|---|---|
 | `extras/Build/juceaide/CMakeLists.txt` | Pass `CMAKE_OSX_DEPLOYMENT_TARGET` to the juceaide build (#338). | **Dropped.** JUCE 8.0.12 forwards it itself (`PASSTHROUGH_ARGS`). |
-| `modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp` | Keypad minus: report keycode 82 as 20, so the zoom-out shortcut works (#283, v5.6.36). | **On hold.** The bug depends on the X11/Wayland setup. It is re-tested on JUCE 8 first. If it still fails, a CtrlrX key binding (`KeyPress::numberPadSubtract`) is preferred over a JUCE change. |
+| `modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp` | Keypad minus: report keycode 82 as 20, so the zoom-out shortcut works (#283, v5.6.36). | **Replaced** by a CtrlrX change: `CtrlrStandaloneWindow::keyPressed()`. Cause: `handleKeyPressEvent()` gives `XK_KP_Subtract` the code of `XK_hyphen` (0xAD), not `XK_minus` (0x2D); it does not depend on Wayland. |
 | `modules/juce_gui_basics/lookandfeel/juce_LookAndFeel.cpp` | `jassertfalse` in `LookAndFeel::findColour()` commented out (v5.6.34), so Debug builds don't stop on panel load. | **Replaced** by a CtrlrX change: `gui::initLookAndFeelDefaults()` defines the missing colour IDs as black, the colour JUCE returned for them. |
 | `modules/juce_audio_plugin_client/AAX/juce_AAX_Wrapper.cpp` | `AAX_eStemFormat_Reserved_1`–`3` cases removed (v5.6.34), for AAX SDK 2.8+. | **Dropped.** JUCE 8.0.12's AAX wrapper doesn't use them. |
 
